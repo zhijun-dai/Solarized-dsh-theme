@@ -1,11 +1,12 @@
 {
   "name": "@yuquexianzhou/solarized-dsh-theme",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Solarized + Selenized themes for DeepSeek Harness: four faithful palettes (Solarized Dark/Light, Selenized Dark/Light) registered into DSH's theme runtime with a picker row in Settings, including the canonical syntax colors for markdown code blocks",
   "license": "MIT",
   "author": "zhijun-dai",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "repository": {
     "type": "git",
@@ -60,5 +61,10 @@
   },
   "peerDependencies": {
     "react": "^18.2.0"
+  },
+  "scripts": {
+    "generate": "node scripts/gen-client.mjs && node scripts/gen-tui-themes.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "prepublishOnly": "npm run generate && npm test"
   }
 }

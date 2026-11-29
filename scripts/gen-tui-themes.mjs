@@ -65,9 +65,9 @@ function blend(p, a, b, t) {
   return toHex([ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t])
 }
 
-/** Palette colour + alpha byte (diff bgs 15%/20%, selection 25–30%). */
+// Terminal SGR drops alpha; composite backgrounds before emitting colors.
 function alpha(p, name, ratio) {
-  return p[name] + Math.round(ratio * 255).toString(16).padStart(2, '0')
+  return blend(p, 'base', name, ratio)
 }
 
 /* ----------------------- normalized palette builders ----------------------- */
@@ -165,8 +165,8 @@ function buildColors(p, light) {
     diffRemoved: alpha(p, 'red', 0.15),
     diffAddedDimmed: alpha(p, 'green', 0.08),
     diffRemovedDimmed: alpha(p, 'red', 0.08),
-    diffAddedWord: alpha(p, 'green', 0.2),
-    diffRemovedWord: alpha(p, 'red', 0.2),
+    diffAddedWord: p.green,
+    diffRemovedWord: p.red,
     toolCardBackground: p.surface0,
     toolCardBackgroundDim: p.dim,
     toolDotExec: p.green,
@@ -243,7 +243,7 @@ const THEMES = [
   { id: 'selenized-light', label: 'Selenized Light', base: 'light' },
 ]
 
-const HEX_VALUE = /^(?:#[0-9a-f]{6}(?:[0-9a-f]{2})?|)$/
+const HEX_VALUE = /^#[0-9a-f]{6}$/
 
 mkdirSync(OUT_DIR, { recursive: true })
 for (const { id, label, base } of THEMES) {

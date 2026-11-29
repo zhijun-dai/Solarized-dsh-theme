@@ -1170,14 +1170,20 @@ __TOKENS__
 			// newer than the document's light/dark — so the theme is
 			// re-applied then. Picking a theme clears the record.
 			let liveBuiltinPick = null;
+			let themePicked = false;
 			const originalSetTheme = ctx.theme.setTheme;
 			ctx.theme.setTheme = (id) => {
+				themePicked = true;
 				liveBuiltinPick = id === "light" || id === "dark" || id === DEFAULT_THEME ? id : null;
+				if (liveBuiltinPick !== null) {
+					writeSavedTheme(DEFAULT_THEME);
+					scheduleFlush();
+				}
 				originalSetTheme.call(ctx.theme, id);
 			};
 			const reassertSaved = () => {
 				const current = ctx.theme.getTheme().preference;
-				if ((current === "light" || current === "dark") && current === liveBuiltinPick) return;
+				if (liveBuiltinPick !== null && current === liveBuiltinPick) return;
 				const latest = readSavedTheme();
 				if (typeof latest === "string" && latest !== DEFAULT_THEME && THEMES.some((themeDefinition) => themeDefinition.id === latest)) {
 					ctx.theme.setTheme(latest);
@@ -1216,7 +1222,7 @@ __TOKENS__
 					if (!response.ok) return;
 					const state = await response.json();
 					const theme = state && typeof state.theme === "string" && THEMES.some((themeDefinition) => themeDefinition.id === state.theme) ? state.theme : null;
-					if (theme !== null) {
+					if (!themePicked && readSavedTheme() === null && theme !== null) {
 						writeSavedTheme(theme);
 						if (ctx.theme.getTheme().preference === DEFAULT_THEME) ctx.theme.setTheme(theme);
 					}
