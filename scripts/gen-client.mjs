@@ -992,6 +992,7 @@ __TOKENS__
 		 * @param ctx - client cordis context.
 		 */
 		function apply(ctx) {
+			let active = true;
 			const disposers = THEMES.map((themeDefinition) => ctx.theme.register(themeDefinition));
 			ctx.effect(() => () => {
 				for (const dispose of disposers) dispose();
@@ -1198,7 +1199,13 @@ __TOKENS__
 			// has no choice, then debounce-flush every change to the file.
 			const STATE_ROUTE = "/solarized/state";
 			let stateTimer = null;
+			let stateHydrating = true;
+			let stateFlushPending = false;
 			const flushState = () => {
+				if (stateHydrating) {
+					stateFlushPending = true;
+					return;
+				}
 				const saved = readSavedTheme();
 				fetch(STATE_ROUTE, {
 					method: "PUT",
@@ -1221,6 +1228,7 @@ __TOKENS__
 					const response = await fetch(STATE_ROUTE);
 					if (!response.ok) return;
 					const state = await response.json();
+					if (!active) return;
 					const theme = state && typeof state.theme === "string" && THEMES.some((themeDefinition) => themeDefinition.id === state.theme) ? state.theme : null;
 					if (!themePicked && readSavedTheme() === null && theme !== null) {
 						writeSavedTheme(theme);
@@ -1230,7 +1238,14 @@ __TOKENS__
 					// route absent (older host) — localStorage-only mode
 				}
 			};
-			hydrateFromFile();
+			hydrateFromFile().finally(() => {
+				if (!active) return;
+				stateHydrating = false;
+				if (stateFlushPending) {
+					stateFlushPending = false;
+					scheduleFlush();
+				}
+			});
 
 			ctx.on("theme/change", (snapshot) => {
 				emitTheme();
@@ -1289,6 +1304,8 @@ __TOKENS__
 			}, ThemeRow));
 
 			ctx.effect(() => () => {
+				active = false;
+				stateFlushPending = false;
 				if (stateTimer !== null) clearTimeout(stateTimer);
 				// undo the setTheme wrapper so a stopped plugin leaves the
 				// runtime as it found it
